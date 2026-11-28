@@ -31,10 +31,18 @@
 
 ## 원본 확인
 
-공식 배포처가 아닌 곳에서 받은 파일은 바뀌었을 수 있습니다. 받은 파일의 SHA-256 값이 `SHA256SUMS.txt`와 같은지 확인하세요.
+공식 배포처가 아닌 곳에서 받은 파일은 바뀌었을 수 있습니다. 받은 파일의 SHA-256 값이 아래와 같은지 확인하세요. (2026-11-28 배포)
+
+| 파일 | SHA-256 |
+| --- | --- |
+| `index.html` | `1faac4e8d8b908145ed20cd63409be21a824b18bf1ed5430f5a1e379063a6bb4` |
+| `dice.html` | `45a764c07af9f8fecf802fc0011977303186bfb61efcc415e3031a9bd876f0c3` |
+| `ladder.html` | `bfd0523815bf6edf4a56b3fb82982a61e5c591d96039d2d7ffeb796b7df13cce` |
 
 - Windows: 명령 프롬프트에서 `certutil -hashfile 파일이름 SHA256`
-- Mac/Linux: 터미널에서 `shasum -a 256 파일이름`
+- Mac/Linux: 터미널에서 `shasum -a 256 파일이름` (세 파일을 한꺼번에: `shasum -a 256 -c SHA256SUMS.txt`)
+- 영문 대문자 · 소문자 차이는 상관없습니다. 같은 값이 `SHA256SUMS.txt`에도 적혀 있습니다.
+- 값이 다르면 옛 판이거나 바뀐 파일입니다. 위 배포처에서 다시 받아 주세요.
 
 ## 이 저장소의 구성
 
