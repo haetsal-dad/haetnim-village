@@ -90,7 +90,6 @@ a.game:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--shade)}
 #info .snote{display:none;background:#fff3d6;border:2px solid #e8c56a;border-radius:14px;padding:8px 12px;margin:8px 0}.samsung #info .snote{display:block}.isfile #info .snote{display:none!important}
 #info .tochrome{display:inline-block;margin:4px 0 2px;background:var(--g2);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:7px 16px;text-decoration:none;font:15px/1 'Jua',sans-serif}
 #info .local{display:none}.isfile #info .local{display:block}.isfile #info .web{display:none}
-#info .wipe{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 2px}#info .wipe button{background:#f1ecd2;border:2px solid var(--ink);border-radius:999px;padding:8px 14px;color:var(--ink);font:15px/1 'Jua',sans-serif;cursor:pointer}#info .wipe button.ask{background:#e0564b;color:#fff}#info .wipe button:disabled{opacity:.55;cursor:default}
 #info .close{display:block;margin:14px auto 0;font:16px/1 'Jua',sans-serif;background:var(--g2);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:9px 22px;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -183,9 +182,6 @@ a.game:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--shade)}
       <p><b>삼성 인터넷으로 보고 있어요.</b> 여기서 설치하면 '안전하지 않은 앱 차단됨' 경고가 뜰 수 있어요. 게임 탓이 아니에요. 크롬에서 열어 설치하면 경고 없이 설치돼요.</p>
       <a class="tochrome" id="toChrome" href="#">크롬에서 열기</a>
     </div>
-    <h3>기록 지우기</h3>
-    <p>설정과 이어 하던 게임을 지우고 처음 상태로 되돌려요.</p>
-    <div class="wipe"><button type="button" data-w="dice">땅따먹기 기록 지우기</button><button type="button" data-w="ladder">사다리 게임 기록 지우기</button></div>
     <h3>만든 사람과 이용 조건</h3>
     <ul>
       <li>기획·감수: 햇살이 아빠</li>
@@ -203,15 +199,6 @@ a.game:active{transform:translate(2px,3px);box-shadow:2px 2px 0 var(--shade)}
   document.getElementById('adult').onclick=function(){ info.classList.add('on'); };
   info.onclick=function(e){ if(e.target===info||e.target.closest('.close')) info.classList.remove('on'); };
   addEventListener('keydown',function(e){ if(e.key==='Escape') info.classList.remove('on'); });
-  var KEYS={dice:/^ttm-/,ladder:/^(pgr-|hn_ladder_)/}, wb=[].slice.call(document.querySelectorAll('.wipe button'));
-  wb.forEach(function(b){ var name=b.textContent, back=0;
-    b.onclick=function(){
-      if(!b.classList.contains('ask')){ b.classList.add('ask'); b.textContent='정말 지울까요? 한 번 더 누르세요'; back=setTimeout(function(){ b.classList.remove('ask'); b.textContent=name; },4000); return; }
-      clearTimeout(back); b.classList.remove('ask');
-      try{ Object.keys(localStorage).forEach(function(k){ if(KEYS[b.dataset.w].test(k)) localStorage.removeItem(k); }); b.textContent='지웠어요'; b.disabled=true; }
-      catch(e){ b.textContent='지우지 못했어요'; }
-      setTimeout(function(){ b.disabled=false; b.textContent=name; },2500);
-    }; });
   (function(){ var kids=[].slice.call(document.querySelectorAll('.kid')), g=document.querySelector('.ground');
     function mix(a){ for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), x=a[i]; a[i]=a[j]; a[j]=x; } return a; }
     ['house','play','tree'].forEach(function(c){ var a=[].slice.call(document.querySelectorAll('.'+c)), i=Math.floor(Math.random()*a.length), q='hub-'+c;

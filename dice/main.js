@@ -138,10 +138,10 @@
   function applyOrientation() {
     const vw = window.innerWidth, vh = window.innerHeight;
     if (vw >= vh || !TOUCH) {
-      UI.rot = 0; app.classList.remove('rot'); app.style.width = ''; app.style.height = ''; app.style.transform = '';
+      UI.rot = 0; app.classList.remove('rot'); app.style.width = ''; app.style.height = ''; app.style.transform = ''; app.style.removeProperty('--vw'); app.style.removeProperty('--vh');
     } else {
       UI.rot = 90;
-      app.classList.add('rot'); app.style.width = vh + 'px'; app.style.height = vw + 'px';
+      app.classList.add('rot'); app.style.width = vh + 'px'; app.style.height = vw + 'px'; app.style.setProperty('--vw', vh / 100 + 'px'); app.style.setProperty('--vh', vw / 100 + 'px');
       app.style.transform = `translateX(${vw}px) rotate(90deg)`;
     }
     applyScale();
@@ -745,10 +745,10 @@
   function askOut() {
     const sv = UI.g && readSave();
     ovKeep();
-    ov.innerHTML = `<div class="panel menu rmenu" role="dialog" aria-label="나가기"><div class="pbody"><h2>그만하고 나갈까요?</h2>${sv && saveOk(sv) ? '<p class="d">하던 게임은 첫 화면에서 이어 할 수 있어요.</p>' : ''}</div>` +
-      `<div class="pfoot"><div class="row2"><button type="button" class="b" id="rOut">나가기</button><button type="button" class="b yes" id="rNo">계속하기</button></div></div></div>`;
+    ov.innerHTML = `<div class="panel menu rmenu" role="dialog" aria-label="나가기"><div class="pbody"><h2>그만할까요?</h2>${sv && saveOk(sv) ? '<p class="d">나가도 첫 화면에서 이어 할 수 있어요.</p>' : ''}</div>` +
+      `<div class="pfoot"><div class="row2"><button type="button" class="b" id="rOut">나가기</button><button type="button" class="b" id="rRe">처음부터 다시</button><button type="button" class="b yes" id="rNo">계속하기</button></div></div></div>`;
     ov.hidden = false;
-    $('#rOut').onclick = () => showTitle(); $('#rNo').onclick = ovBack;
+    $('#rOut').onclick = () => showTitle(); $('#rNo').onclick = ovBack; $('#rRe').onclick = () => { under = null; titleBase(); again(false, true); };
     if (document.body.classList.contains('kb')) $('#rNo').focus();
   }
 
@@ -876,7 +876,7 @@
     const right = Math.max(...[...hud.children].filter(c => !c.hidden && c.offsetWidth).map(c => localBox(c.getBoundingClientRect()).r));
     const tb = tr && tr.offsetWidth ? localBox(tr.getBoundingClientRect()) : null, trW = tb ? tb.r - tb.l : 0;
     const room = stage.clientWidth - 44, need = right - hb.l + trW;
-    if (need > room && room > 0) { const z = z0 * Math.max(0.6, room / need); hud.style.zoom = z; if (tr) tr.style.zoom = z; }
+    if (need > room && room > 0) { const t = Math.max(0.75, room / need); hud.style.zoom = z0 * clamp((room - trW * t) / (right - hb.l), 0.56, 1); if (tr) tr.style.zoom = z0 * t; }
   }
   const hudBand = () => { const c = $('#chips'); return c && c.children.length ? Math.max(0, localBox(c.getBoundingClientRect()).b + 6) : 0; };
   function fitScale() {
@@ -3255,7 +3255,7 @@
         }
         await oNext();
         festOff();
-        if (wantRules) { const seen = seenHints(); seen.add(OPEN_SEEN); try { localStorage.setItem('ttm-seen', JSON.stringify([...seen])); localStorage.setItem(OPEN_DAY, openToday()); } catch (e) {} }
+        if (wantRules) { store.set('ttm-again', '0'); const seen = seenHints(); seen.add(OPEN_SEEN); try { localStorage.setItem('ttm-seen', JSON.stringify([...seen])); localStorage.setItem(OPEN_DAY, openToday()); } catch (e) {} }
       }
     } else {
       document.body.classList.add('o-nocell', 'o-nologo');
@@ -3345,13 +3345,13 @@
     return order;
   }
 
-  async function startGame(who, next, rest) {
+  async function startGame(who, next, rest, redo) {
     const hk = Array.isArray(who) ? who.slice() : [who], multi = hk.length > 1;
     const nOthers = multi ? (rest ?? (UI.lastSetup && UI.lastSetup.rest) ?? 0) : 3;
     const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
     const prev = next && UI.others ? UI.others.filter(k => !hk.includes(k)) : [];
     const free = Object.keys(CHARS).filter(k => !hk.includes(k));
-    const others = next && prev.length ? [...shuf(free.filter(k => !prev.includes(k))), ...shuf(free.filter(k => prev.includes(k)))].slice(0, nOthers) : shuf(free).slice(0, nOthers);
+    const others = redo && UI.others && UI.others.length === nOthers && !UI.others.some(k => hk.includes(k)) ? UI.others : next && prev.length ? [...shuf(free.filter(k => !prev.includes(k))), ...shuf(free.filter(k => prev.includes(k)))].slice(0, nOthers) : shuf(free).slice(0, nOthers);
     UI.others = others; UI.lastSetup = { humans: hk, rest: nOthers };
     const keys = [...hk, ...others];
     dropSave(); makeBoard();
@@ -3361,7 +3361,7 @@
     buildBoard(); setupSpectators({ P: keys.map(k => ({ key: k })) }); renderCells(demo);
     $('#hud').hidden = true; $('#zoom').hidden = true;
     let order;
-    const mode = multi ? 'full' : next && prev.length ? 'next' : !seenHints().has(OPEN_SEEN) ? 'full' : openFullDue() ? 'ask' : 'short';
+    const mode = multi || store.get('ttm-again') === '1' ? 'full' : redo ? 'redo' : next && prev.length ? 'next' : !seenHints().has(OPEN_SEEN) ? 'full' : openFullDue() ? 'ask' : 'short';
     try { order = await openingRun(keys, hk, multi, fest, demo, tok, mode, prev); }
     catch (e) { if (!(e instanceof Abort)) { console.error(e); showError(e); } return; }
     if (UI.openTok !== tok) return;
@@ -3390,7 +3390,7 @@
     buildBoard(); setupSpectators(g); render(g); UI.cam = center(0); UI.fit = true; applyCam(true);
     g.run().catch(e => { if (!(e instanceof Abort)) { console.error(e); showError(e); } });
   }
-  const again = (next) => (UI.lastSetup && UI.lastSetup.humans.length > 1 ? startGame(UI.lastSetup.humans, next, UI.lastSetup.rest) : startGame((UI.lastSetup && UI.lastSetup.humans[0]) || UI.char, next));
+  const again = (next, redo) => (UI.lastSetup && UI.lastSetup.humans.length > 1 ? startGame(UI.lastSetup.humans, next, UI.lastSetup.rest, redo) : startGame((UI.lastSetup && UI.lastSetup.humans[0]) || UI.char, next, undefined, redo));
 
   function showError(e) {
     ov.innerHTML = `<div class="panel"><h2>문제가 생겼어요</h2><p>${esc(e && e.message || e)}</p><div class="row2"><button type="button" class="b" id="errBack">첫 화면으로</button></div></div>`;
@@ -3555,6 +3555,7 @@
   addEventListener('resize', () => requestAnimationFrame(fitDeco));
 
   // ---- 설정 ----
+  const AGAIN = { 0: '처음에만', 1: '다음 판에 한 번 더' };
   const CREDIT = '<p class="credit"><b>기획·감수: 햇살이 아빠</b> · © 2026 · CC BY-NC-ND 4.0<span class="cbr"></span>코드·글: Claude · 그림: ChatGPT · Gemini</p>';
   const LICENSE = '<div class="lic"><p><b>만든 사람</b>기획·감수: 햇살이 아빠 (게임 구상, 규칙, 캐릭터와 관계, 대사 원칙, 그림 고르기, 확인과 고칠 점 지시)<br>코드와 글(대사·안내문): Claude (Anthropic)<br>그림: ChatGPT (OpenAI) · Gemini (Google) · Claude가 옮기고 다듬음</p><p><b>저작권과 이용 허락</b>© 2026 햇살이 아빠. 크리에이티브 커먼즈 저작자표시-비영리-변경금지 4.0 국제 라이선스(CC BY-NC-ND 4.0)를 따라요. 만든 사람을 밝히고, 돈을 받지 않고, 고치지 않은 그대로라면 누구나 자유롭게 복사하고 나눌 수 있어요. creativecommons.org/licenses/by-nc-nd/4.0/deed.ko</p><p><b>글꼴</b>주아(Jua) © 2018 The BM JUA Project Authors · 고운돋움(Gowun Dodum) © 2021 The Gowun Dodum Project Authors. 글꼴은 SIL Open Font License 1.1을 따르고, 라이선스 전문은 OFL.txt에 있어요.</p></div>';
   // ---- 게임 방법 ----
@@ -3643,7 +3644,7 @@
     ov.innerHTML = `<div class="panel menu setp" role="dialog" aria-label="설정"><div class="stop"><h2>설정</h2>${inGame ? '<span class="sp">게임은 잠깐 멈췄어요</span>' : ''}<i></i>${atTitle ? '' : '<button type="button" class="b" id="mHelp">❓ 게임 방법</button>'}<button type="button" class="b yes" id="mClose">닫기</button></div>` +
       grp('소리', row('음악', vol('segMusic', MUSIC, UI.music, '🎵', '음악')), row('효과음', vol('segSound', SOUND, UI.sound, '🔔', '효과음'))) +
       grp('주사위', row('모양', pill('segLook', DICE_LOOK, UI.diceLook)), UI.diceLook === 'auto' && store.get('ttm-d3slow') === '1' ? '<p class="d">이 기기에서는 3D 주사위가 느려서 그림 주사위로 굴려요.</p>' : '', row('소리', pill('segDice', DICE_SND, UI.diceSnd))) +
-      grp('진행', row('친구 차례', pill('segFlow', FLOW, UI.flow)), row('빠르기', pill('segSpeed', SPEED_NAME, UI.speed))) + CREDIT + '</div>';
+      grp('진행', row('친구 차례', pill('segFlow', FLOW, UI.flow)), row('빠르기', pill('segSpeed', SPEED_NAME, UI.speed)), row('시작 설명', pill('segAgain', AGAIN, store.get('ttm-again') === '1' ? '1' : '0'))) + '</div>';
     ov.hidden = false;
     const bind = (id, fn) => {
       const el = $('#' + id), bs = [...el.querySelectorAll('[data-v]')]; let cur = (bs.find(b => b.classList.contains('on')) || bs[0]).dataset.v;
@@ -3665,6 +3666,7 @@
       bind('segDice', v => { UI.diceSnd = v; store.set('ttm-dice', v); }); $('#segDice').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) again(b.dataset.v); }); }
     bind('segFlow', v => { UI.flow = v; store.set('ttm-flow', v); });
     bind('segSpeed', v => { UI.speed = v; store.set('ttm-speed', v); });
+    bind('segAgain', v => store.set('ttm-again', v));
     if (!atTitle) $('#mHelp').onclick = () => showHelp();
     $('#mClose').onclick = ovBack;
   }
@@ -3769,10 +3771,6 @@
   $('#btnHelp').addEventListener('click', e => { e.stopPropagation(); openHelp(); });
   $('#btnRe').innerHTML = EXIT_SVG; $('#zIn').innerHTML = SV('<path d="M12 5v14M5 12h14"/>'); $('#zOut').innerHTML = SV('<path d="M5 12h14"/>');
   $('#btnMute').addEventListener('click', e => { e.stopPropagation(); toggleMute(); });
-  { const tr = $('#topright'), fb = $('#btnFold');
-    const paintFold = () => { const f = tr.classList.contains('folded'); fb.textContent = f ? '‹' : '›'; fb.setAttribute('aria-label', f ? '단추 펴기' : '단추 접기'); };
-    tr.classList.toggle('folded', store.get('ttm-fold') === '1'); paintFold();
-    fb.addEventListener('click', e => { e.stopPropagation(); tr.classList.toggle('folded'); store.set('ttm-fold', tr.classList.contains('folded') ? '1' : '0'); paintFold(); }); }
   new MutationObserver(() => {
     const menu = menuUp(), on = q => !ov.hidden && (menu ? under || [] : [...ov.childNodes]).some(n => n.matches && n.matches(q)), c = document.body.classList;
     c.toggle('ovopen', !ov.hidden);

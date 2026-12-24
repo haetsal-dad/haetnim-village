@@ -10,6 +10,7 @@ const MUSIC={off:['끄기',0],low:['작게',0.25],mid:['보통',0.45],high:['크
 const FAM={pogo:'move',pole:'move',pick:'move',train:'move',rps:'swap',up1:'move',up2:'move',dn1:'move',dn2:'move',run:'next',high:'next',careful:'next',pad:'hold',frog:'hold',swing:'swap',sawA:'swap',sawB:'swap',sawM:'swap',sawE:'swap',rotate:'swap'};
 const DECADE=['#ffd9d3','#ffe6c9','#fff2b8','#e6f5c6','#cfeedb','#cdeaf6','#d8defb','#e7d8f8','#f9d6eb','#f2e4c9'];
 const SEAT=['#e53935','#1e73e8','#1b9e4b','#f5b100'];
+const AGAIN={0:'처음에만',1:'다음 판에 한 번 더'};
 const CREDIT='<p class="credit"><b>기획·감수: 햇살이 아빠</b> · © 2026 · CC BY-NC-ND 4.0<span class="cbr"></span>코드·글: Claude · 그림: ChatGPT · Gemini</p>';
 const LICENSE='<div class="lic"><p><b>만든 사람</b>기획·감수: 햇살이 아빠 (게임 구상, 규칙, 캐릭터와 관계, 대사 원칙, 그림 고르기, 확인과 고칠 점 지시)<br>코드와 글(대사·안내문): Claude (Anthropic)<br>그림: ChatGPT (OpenAI) · Gemini (Google) · Claude가 옮기고 다듬음</p><p><b>저작권과 이용 허락</b>© 2026 햇살이 아빠. 크리에이티브 커먼즈 저작자표시-비영리-변경금지 4.0 국제 라이선스(CC BY-NC-ND 4.0)를 따라요. 만든 사람을 밝히고, 돈을 받지 않고, 고치지 않은 그대로라면 누구나 자유롭게 복사하고 나눌 수 있어요. creativecommons.org/licenses/by-nc-nd/4.0/deed.ko</p><p><b>글꼴</b>주아(Jua) © 2018 The BM JUA Project Authors · 고운돋움(Gowun Dodum) © 2021 The Gowun Dodum Project Authors. 글꼴은 SIL Open Font License 1.1을 따르고, 라이선스 전문은 OFL.txt에 있어요.</p></div>';
 const $=id=>document.getElementById(id);
@@ -1148,7 +1149,7 @@ function showMenu(){
   ov2.innerHTML=`<div class="panel menu setp" role="dialog" aria-label="설정"><div class="stop"><h2>설정</h2>${inGame?'<span class="sp">게임은 잠깐 멈췄어요</span>':''}<i></i>${atTitle?'':`<button type="button" class="b" id="mHelp">${FI("help")} 게임 방법</button>`}<button type="button" class="b yes" id="mClose">닫기</button></div>`+
     grp('소리',row('음악',vol('segMusic',MUSIC,UI.music,FI('music'),'음악')),row('효과음',vol('segSound',SOUND,UI.sound,'🔔','효과음')))+
     grp('주사위',row('모양',pill('segLook',DICE_LOOK,UI.diceLook)),UI.diceLook==='auto'&&store.get('pgr-d3slow')==='1'?'<p class="d">이 기기에서는 3D 주사위가 느려서 그림 주사위로 굴려요.</p>':'',row('소리',pill('segDice',DICE_SND,UI.diceSnd)))+
-    grp('진행',row('빠르기',pill('segSpeed',SPEED_NAME,UI.spd)))+CREDIT+'</div>';
+    grp('진행',row('빠르기',pill('segSpeed',SPEED_NAME,UI.spd)),row('시작 설명',pill('segAgain',AGAIN,tellAgain().length?'1':'0')))+'</div>';
   ov2.hidden=false;
   const bind=(id,fn)=>{
     const el=$(id), bs=[...el.querySelectorAll('[data-v]')]; let cur=(bs.find(b=>b.classList.contains('on'))||bs[0]).dataset.v;
@@ -1166,6 +1167,7 @@ function showMenu(){
   $('segDice').addEventListener('click',e=>{ const b=e.target.closest('[data-v]'); if(b){ SFX.setDice(b.dataset.v); SFX.unlock(); SFX.play('dicePreview'); } });
   bind('segLook',v=>{ UI.diceLook=v; store.set('pgr-dicelook',v); if(v==='d3'){ try{ localStorage.removeItem('pgr-d3slow'); }catch(e){} d3slowN=0; } });
   bind('segSpeed',v=>{ UI.spd=v; store.set('pgr-speed',v); spdLabel(); });
+  bind('segAgain',v=>store.set('pgr-again',v==='1'?'race,wolf':''));
   if(!atTitle) $('mHelp').onclick=()=>showHelp(showMenu);
   $('mClose').onclick=closeMenu;
 }
@@ -1186,10 +1188,10 @@ function goOut(){
   if(UI.game&&!UI.game.over) askOut();
 }
 function askOut(){
-  ov2.innerHTML=`<div class="panel menu rmenu" role="dialog" aria-label="나가기"><h2>그만하고 나갈까요?</h2><p class="d">하던 놀이는 여기서 끝나요.</p>
-    <div class="row2"><button type="button" class="b" id="rOut">나가기</button><button type="button" class="b yes" id="rNo">계속하기</button></div></div>`;
+  ov2.innerHTML=`<div class="panel menu rmenu" role="dialog" aria-label="나가기"><h2>그만할까요?</h2><p class="d">나가면 하던 놀이는 여기서 끝나요.</p>
+    <div class="row2"><button type="button" class="b" id="rOut">나가기</button><button type="button" class="b" id="rRe">처음부터 다시</button><button type="button" class="b yes" id="rNo">계속하기</button></div></div>`;
   ov2.hidden=false;
-  $('rOut').onclick=()=>showTitle(); $('rNo').onclick=closeMenu;
+  $('rOut').onclick=()=>showTitle(); $('rNo').onclick=closeMenu; $('rRe').onclick=()=>{ ov2.querySelectorAll('button').forEach(b=>b.disabled=true); startGame(null,'again'); };
 }
 addEventListener('popstate',()=>{
   if(skipPop){ skipPop--; return; }
@@ -1209,10 +1211,6 @@ $('btnSpd').addEventListener('click',e=>{ e.stopPropagation();
 });
 spdLabel();
 $('menuIc').src=ICON.gear; $('viewIc').src=ICON.map;
-{ const tr=$('topright'), fb=$('btnFold'), pa=fb.querySelector('path');
-  const paint=()=>{ const f=tr.classList.contains('folded'); pa.setAttribute('d',f?'M15 5.5 8.5 12l6.5 6.5':'M9 5.5l6.5 6.5L9 18.5'); fb.setAttribute('aria-label',f?'단추 펴기':'단추 접기'); };
-  tr.classList.toggle('folded',store.get('pgr-fold')==='1'); paint();
-  fb.addEventListener('click',e=>{ e.stopPropagation(); tr.classList.toggle('folded'); store.set('pgr-fold',tr.classList.contains('folded')?'1':'0'); paint(); }); }
 // ---- 왼쪽 아래 ----
 UI.log=[];
 function logEv(t){ logPush({ev:t}); }
@@ -1263,6 +1261,7 @@ let pending=null;
 function stopGame(){ UI.oRow=false; confettiOff(); DICE3D.stop(); if(UI.game){UI.game.dead=true;UI.game.over=true;} if(pending){const p=pending;pending=null;p(ABORT);} clearDock(); hideDice(); cardEl.hidden=true; UI.rollTap=null; UI.ordered=false; hideProfile(); $('askpop').hidden=true; closeOv2(); UI.tq=[]; clearTimeout(UI.tT); UI.tT=0; UI.tNext=0; }
 function clearDock(){ dock.innerHTML=''; document.body.classList.remove('dock','dock2'); }
 
+const tellAgain=()=>(store.get('pgr-again')||'').split(',').filter(Boolean);
 function startGame(type,kind){
   type=type||pickType(); UI.type=type; lockOrient();
   const mk=$('go'); if(mk) mk.innerHTML=`${josa(PLACES[type].name,'을/를')} 짓는 중… ${FI({tall:'pTall',play:'pPlay'}[type])}`;
@@ -1281,7 +1280,7 @@ function startGame(type,kind){
     const wolf=UI.mode==='wolf', wc=wolf?wolfCast([UI.pick,...others]):null;
     SEAT[3]=wolf?'#6b7280':'#f5b100';
     const g=wolf?new WolfRace(map,wc.kids,wc.humanIdx,hooks):new Race(map,[UI.pick,...others],0,hooks);
-    const short=kind==='again';
+    const short=kind==='again'&&!tellAgain().includes(wolf?'wolf':'race');
     hooks.forceRotate=UI.forceRotate; hooks.forceCard=(location.hash.match(/card=(\w+)/)||[])[1]||null;
     UI.game=g; UI.inGame=true; guardOn(); applyOrientation(); UI.follow=null; UI.zoom='wide'; UI.skip=false; UI.turns=0; UI.ordered=false; if(typeof dayTick==='function') dayTick();
     UI.stats=g.P.map(()=>({frozen:0,rescue:0,catch:0}));
@@ -2621,8 +2620,8 @@ function applyScale(){
 function applyOrientation(){
   let touch=false; try{ touch=matchMedia('(pointer:coarse)').matches; }catch(e){}
   const vw=innerWidth, vh=innerHeight;
-  if(!touch||vw>=vh){ UI.rot=0; appEl.classList.remove('rot'); appEl.style.width=''; appEl.style.height=''; appEl.style.transform=''; }
-  else { UI.rot=90; appEl.classList.add('rot'); appEl.style.width=vh+'px'; appEl.style.height=vw+'px';
+  if(!touch||vw>=vh){ UI.rot=0; appEl.classList.remove('rot'); appEl.style.width=''; appEl.style.height=''; appEl.style.transform=''; appEl.style.removeProperty('--vw'); appEl.style.removeProperty('--vh'); }
+  else { UI.rot=90; appEl.classList.add('rot'); appEl.style.width=vh+'px'; appEl.style.height=vw+'px'; appEl.style.setProperty('--vw',vh/100+'px'); appEl.style.setProperty('--vh',vw/100+'px');
     appEl.style.transform=`translateX(${vw}px) rotate(90deg)`; }
   appEl.classList.toggle('pregame',!UI.inGame);
   applyScale();
@@ -2731,7 +2730,7 @@ async function openRun(g,short){
         const home=()=>{ wayClear(); oCap(null); hideDice(); camPlay(false); };
         try{
           if(mode==='wolf'){
-            if(first&&store.get('pgr-heard-race')!=='1'){ await roads(cheer); home(); await ow(500); }
+            if(first&&(store.get('pgr-heard-race')!=='1'||tellAgain().includes('race'))){ await roads(cheer); home(); await ow(500); }
             for(const l of OPEN_LINES.common.wolfRule) await say(W,l);
           } else {
             const t=rnd(notMe); if(first) await say(t,OL('raceFirst',t));
@@ -2740,9 +2739,9 @@ async function openRun(g,short){
           }
         } finally{ wayClear(); oCap(null); hideDice(); }
       };
-      if(store.get(HEARD)!=='1'){
+      if(store.get(HEARD)!=='1'||tellAgain().includes(mode)){
         await tellRule(true); await say(voice,OL('knowOk',voice));
-        store.set(HEARD,'1'); store.set(KNOW,today);
+        store.set(HEARD,'1'); store.set(KNOW,today); store.set('pgr-again',tellAgain().filter(k=>k!==mode).join(','));
       } else if(store.get(KNOW)!==today){
         const asker=mode==='wolf'?W:rnd(notMe);
         oSay(asker,OL('know',asker)); sfx('ask'); await ow(400);
@@ -2842,8 +2841,7 @@ function placeSky(){
   const deco=svg.querySelector('.deco'); svg.insertBefore(g,deco?deco.nextSibling:svg.firstChild);
 }
 { let t=0; const again=()=>{ clearTimeout(t); t=setTimeout(placeSky,120); };
-  addEventListener('resize',again); document.addEventListener('fullscreenchange',again);
-  const f=$('btnFold'); if(f) f.addEventListener('click',again); }
+  addEventListener('resize',again); document.addEventListener('fullscreenchange',again); }
 
 // ---- 이야기 줄 자리 ----
 

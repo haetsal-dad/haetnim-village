@@ -69,7 +69,7 @@ body.dk #prompt{top:calc(44% - 70px);transform:translate(-50%,calc(-100% + 6px))
 .die i.on{border-radius:50%;background:var(--ink);margin:3px}
 .die.dim{opacity:.35}
 #dice3d{position:absolute;left:0;top:0;width:100%;height:100%;z-index:42;pointer-events:none;overflow:hidden}
-#dice3d .d3s{position:absolute;left:0;top:0}
+#dice3d .d3s{position:absolute;left:0;top:0}#app.ovopen #dice3d{visibility:hidden}
 #diceHud{position:absolute;inset:0;z-index:43;pointer-events:none;overflow:hidden}
 #diceBadge{position:absolute;transform:translate(-50%,0) scale(var(--fit,1));transform-origin:50% 0;display:inline-flex;align-items:center;gap:calc(9px*var(--k,1));white-space:nowrap;font-family:var(--f-display);color:var(--ink);background:var(--paper);border:calc(3px*var(--k,1)) solid var(--ink);border-radius:999px;padding:calc(6px*var(--k,1)) calc(18px*var(--k,1)) calc(6px*var(--k,1)) calc(8px*var(--k,1));box-shadow:calc(4px*var(--k,1)) calc(4px*var(--k,1)) 0 var(--shade);animation:d3badge .22s ease-out}
 @keyframes d3badge{from{opacity:0;margin-top:calc(8px*var(--k,1))}}
@@ -279,7 +279,7 @@ body.zpopen #zoom{z-index:40}
 @media (prefers-reduced-motion:reduce){.chip,#prompt,#dice{transition:none}#prompt.multi .ln,#prompt .ln.me{animation:none}#dice.tap .box{animation:none}}
 
 #btnView{display:none!important}
-#zpop{width:min(330px,calc(100vw - 96px))}
+#zpop{width:min(330px,calc(calc(100 * var(--vw)) - 96px))}
 #zpop .zn button{width:auto;flex:1;margin:0 1px;height:34px;font-size:16px;border-radius:8px}
 #dice.tap .box{animation:none}
 #dice .box{position:relative}
@@ -341,7 +341,7 @@ body.dock #card{bottom:auto}
 #dice .dirbtns .db small{font-size:13px;color:var(--ink-2)}
 #dice .dirbtns .bk{background:#e3f5ff}.dirbtns .db small.warn{display:block;color:#c0392b;font-family:var(--f-display);font-size:14px;line-height:1.1;margin-top:2px}#held.pick{gap:6px;padding:6px 8px;background:var(--paper);border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--shade);align-items:center;cursor:default}#held .hl{font-family:var(--f-display);font-size:14px;width:2.2em;line-height:1.15;text-align:center}#held .hk{width:64px;min-height:74px;border-radius:10px;border:3px solid var(--fam,#7a6a4a);background:var(--famb,#fffbe8);display:grid;justify-items:center;align-content:start;gap:2px;padding:4px 3px;font-family:var(--f-display);font-size:11.5px;line-height:1.15;text-align:center;cursor:pointer;color:var(--ink)}#held .hk b{font-weight:400;line-height:1}#held .hk .fi{width:32px;height:32px}#held .hk.off{opacity:.55;cursor:default}#held.used .mc{opacity:.45}
 
-#app.rot{position:fixed;left:0;top:0;transform-origin:0 0}
+#app{--vw:1vw;--vh:1vh}#app.rot{position:fixed;left:0;top:0;transform-origin:0 0}
 #ui{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:10}
 :where(#ui>*){pointer-events:auto}
 #prompt{pointer-events:none}#prompt.ask{pointer-events:auto}
@@ -357,12 +357,9 @@ body.dock #card{bottom:auto}
 #mine .hc{width:104px;font-size:14.5px}
 #mine .hc b{font-size:36px}
 #mine .hc small{font-family:var(--f-display);font-size:12px}
-.panel.menu.rmenu{width:min(400px,100%);text-align:center}.rmenu .row2{margin-top:12px}.rmenu .row2 .b{margin-top:0}
-#btnFold{display:grid;place-items:center;padding:0;color:var(--ink)}#btnFold svg{width:20px;height:20px;display:block}
-#app:not(.outgame) #topright.folded>.ib:not(#btnFold){display:none}
-.portUI #btnFold{order:-1}
+.panel.menu.rmenu{width:min(500px,100%);text-align:center}.rmenu .row2{margin-top:12px}.rmenu .row2 .b{margin-top:0;min-width:0;white-space:nowrap}
 #topright #btnHelp{display:none}#app.titleopen #topright #btnHelp{display:grid;place-items:center;padding:0}
-#app.outgame #topright #btnFold,#app.outgame #topright #btnFS{display:none}
+#app.outgame #topright #btnFS{display:none}
 #app.barup #topright{z-index:60}
 html:not(.hub) #app.attitle #topright #btnRe{display:none}
 #app #overlay:has(>.pickp),#app #overlay:has(>.panel.fl){padding-top:54px}
@@ -567,7 +564,6 @@ body.opening #tlBtn{visibility:hidden}
     <div id="hud" aria-label="실시간 순위"></div>
     <button class="ib" id="btnSpd" type="button" aria-label="진행 속도">보통</button>
     <div id="topright" style="flex-direction:row">
-      <button class="ib" id="btnFold" type="button" aria-label="단추 접기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5L9 18.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="ib" id="btnFS" type="button" aria-label="전체 화면"></button>
       <button class="ib" id="btnHelp" type="button" aria-label="게임 방법"></button>
       <button class="ib gc" id="btnRe" type="button" aria-label="나가기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5H6A1.5 1.5 0 0 0 4.5 5v14A1.5 1.5 0 0 0 6 20.5h5"/><path d="M10 12h10.5M16.5 8l4 4-4 4"/></svg></button>
