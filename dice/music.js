@@ -61,57 +61,7 @@ const SFX = (() => {
     o.connect(a); a.connect(master); o.start(start); o.stop(start + 0.36);
     noise(t + 0.01, 0.06, 400, 0.3 * v, 1.2);
   }
-  let diceStyle = 'classic', rollIdx = 0;
-  function toneG(type, f1, f2, dt, dur, v) {
-    const c = audio(); if (!c) return; const t = c.currentTime + dt + 0.01, o = c.createOscillator(), g = c.createGain(); o.type = type;
-    o.frequency.setValueAtTime(f1, t); if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + Math.min(0.035, dur));
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
-  }
-  function feltHit(t, v, thunk) {
-    const c = audio(); if (!c) return; const st = c.currentTime + t + 0.01, d = 0.045, len = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, len, c.sampleRate), x = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
-    const s = c.createBufferSource(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = buf; bp.type = 'bandpass'; bp.frequency.value = 1500 * (0.85 + Math.random() * 0.35); bp.Q.value = 2.2; lp.type = 'lowpass'; lp.frequency.value = 2600; g.gain.value = v * 0.9;
-    s.connect(bp); bp.connect(g); g.connect(lp); lp.connect(master); s.start(st);
-    if (thunk) { const k = c.createOscillator(), a = c.createGain(); k.type = 'sine'; k.frequency.setValueAtTime(120, st); k.frequency.exponentialRampToValueAtTime(84, st + 0.06);
-      a.gain.setValueAtTime(0.0001, st); a.gain.exponentialRampToValueAtTime(0.5 * thunk * v, st + 0.004); a.gain.exponentialRampToValueAtTime(0.0001, st + 0.09); k.connect(a); a.connect(master); k.start(st); k.stop(st + 0.11); }
-  }
-  function feltRoll(t0, dur) {
-    let t = t0, gap = 0.1 + Math.random() * 0.03, v = 1.45, k = 1;
-    t += gap; gap *= 0.85;
-    const end = t0 + dur - 0.02;
-    while (t < end && k < 14) { const vv = v * (0.85 + Math.random() * 0.3); feltHit(t, vv, 0.9 * 0.25 * v); t += gap; gap *= 0.8 + Math.random() * 0.08; v *= 0.8; k++; if (gap < 0.028) gap = 0.028 + Math.random() * 0.01; }
-    feltHit(t0 + dur - 0.05, 0.22, 0); feltHit(t0 + dur, 0.32, 0.18);
-  }
-  const ROLLY = { modes: [[210, 0.45, 18], [360, 0.5, 30], [600, 1, 42], [780, 0.85, 45], [900, 0.9, 50], [1030, 0.6, 55], [1500, 0.35, 40]], bright: 0.1,
-    hits: [[0, 1], [0.116, 0.92], [0.205, 0.92], [0.224, 0.21], [0.269, 0.72], [0.291, 0.25], [0.327, 0.9], [0.346, 0.25], [0.379, 0.57], [0.423, 0.4], [0.491, 0.19], [0.515, 0.45], [0.543, 0.32]] };
-  function modalHit(t, modes, v, bright) {
-    const c = audio(); if (!c) return; const st = c.currentTime + t + 0.01, len = Math.floor(c.sampleRate * 0.0015), buf = c.createBuffer(1, len, c.sampleRate), x = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = c.createBufferSource(); src.buffer = buf;
-    for (const [f, g, q] of modes) { const bp = c.createBiquadFilter(), a = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = f * (0.96 + Math.random() * 0.08); bp.Q.value = q; a.gain.value = g * v * q * 0.5; src.connect(bp); bp.connect(a); a.connect(master); }
-    if (bright) { const hp = c.createBiquadFilter(), a = c.createGain(); hp.type = 'highpass'; hp.frequency.value = 3500; a.gain.value = bright * v; src.connect(hp); hp.connect(a); a.connect(master); }
-    src.start(st);
-  }
-  function rollyRoll(n, dur) {
-    const L = ROLLY, last = L.hits[L.hits.length - 1][0], k = (dur - 0.06) / last;
-    L.hits.forEach(([t, a], i) => {
-      if (n === 1 && i > 0 && Math.random() < 0.4) return;
-      const modes = L.modes.filter((m, j) => j === 2 || Math.random() < 0.8);
-      modalHit(Math.max(0, t * k + (i ? (Math.random() - 0.5) * 0.016 : 0)), modes, a * (0.85 + Math.random() * 0.3) * 0.75, L.bright);
-    });
-    modalHit(dur, L.modes.slice(2, 4), 0.12, L.bright * 0.5);
-  }
-  const DICE = {
-    classic: { rattle(i, dt = 0) { wood(700 + Math.random() * 700, dt, 0.55); wood(700 + Math.random() * 700, dt + 0.03, 0.4); }, end(dt = 0) { wood(520, dt, 1); wood(610, dt + 0.08, 0.9); } },
-    marimba: { rattle(i, dt = 0) { const seq = [523, 587, 659, 587, 784, 659, 880], fr = seq[i % seq.length]; toneG('sine', fr, fr, dt, 0.09, 0.26); },
-      end(dt = 0) { toneG('triangle', 523, 523, dt, 0.18, 0.36); toneG('triangle', 784, 784, dt + 0.09, 0.2, 0.34); } },
-    felt: { roll(dur, n) { for (let j = 0; j < n; j++) feltRoll(j * (0.025 + Math.random() * 0.02), dur); } },
-    rolly: { roll(dur, n) { rollyRoll(n, dur); } }
-  };
   const LEVEL = {"treeShake": 1.2, "treeDrop": 1.3, "crow": 2.6, "cousin": 2.4, "again": 1.7, "trainRun": 1.0, "trainRide": 1.4, "whistle": 1.1, "steamHiss": 1.0, "down": 1.57, "skip": 1.74, "mochiStop": 1.38, "mochiSlow": 1.76, "mochiPut": 2.07};
-  const DICE_GAIN = {"classic": 2.72, "marimba": 2.54, "felt": 1.76, "rolly": 3.05};
   let diceBus = null, diceBoost = null;
   function diceOut(fn) {
     const c = audio(); if (!c) return;
@@ -120,25 +70,21 @@ const SFX = (() => {
       k.threshold.value = -3; k.knee.value = 0; k.ratio.value = 20; k.attack.value = 0.001; k.release.value = 0.1; z.gain.value = 0.82;
       g.connect(b); b.connect(k); k.connect(z); z.connect(c.destination); diceBus = g; diceBoost = b;
     }
-    diceBus.gain.value = master.gain.value; diceBoost.gain.value = DICE_GAIN[diceStyle] || 1;
+    diceBus.gain.value = master.gain.value; diceBoost.gain.value = 2.72;
     const m = master; master = diceBus; try { fn(); } catch (e) {} master = m;
   }
   let runBus = null;
   const S = {
     tap() { mallet('G6', 0, 0.25, 0.6); },
     tick() { wood(820, 0, 0.7); },
-    rattle(o) { const D = DICE[diceStyle] || DICE.classic; diceOut(() => { if (D.roll) { if (rollIdx++ === 0) D.roll((o && o.dur) || 0.63, Math.min(3, (o && o.n) || 2)); } else D.rattle(rollIdx++); }); },
+    rattle() { diceOut(() => { wood(700 + Math.random() * 700, 0, 0.55); wood(700 + Math.random() * 700, 0.03, 0.4); }); },
     diceBounce(o) {
       const v = Math.max(0.08, Math.min(1.2, (o && o.v) || 0.75)), kind = (o && o.kind) || 'wood';
       diceOut(() => {
-        if (diceStyle === 'classic') wood((kind === 'clack' ? 960 : 680) + Math.random() * 520, 0, 0.72 * v);
-        else if (diceStyle === 'marimba') { const seq = [523, 587, 659, 587, 784, 659, 880], fr = seq[(rollIdx++) % seq.length]; toneG('sine', fr, fr, 0, 0.09, 0.28 * v); }
-        else if (diceStyle === 'felt') feltHit(0, 1.15 * v, v > 0.45 && kind !== 'clack' ? 0.26 : 0);
-        else modalHit(0, ROLLY.modes.filter((_, j) => j === 2 || Math.random() < 0.8), 0.74 * v, ROLLY.bright);
+        wood((kind === 'clack' ? 960 : 680) + Math.random() * 520, 0, 0.72 * v);
       });
     },
-    diceEnd(dbl, quietEnd) { const D = DICE[diceStyle] || DICE.classic; rollIdx = 0; if (!quietEnd && D.end) diceOut(() => D.end()); if (dbl) ['E6', 'G6', 'C7'].forEach((n, k) => mallet(n, 0.2 + k * 0.07, 0.6, 0.55)); },
-    dicePreview() { const D = DICE[diceStyle] || DICE.classic; diceOut(() => { if (D.roll) D.roll(0.63, 2); else { for (let k = 0; k < 5; k++) D.rattle(k, k * 0.14); D.end(0.63); } }); },
+    diceEnd(dbl, quietEnd) { if (!quietEnd) diceOut(() => { wood(520, 0, 1); wood(610, 0.08, 0.9); }); if (dbl) ['E6', 'G6', 'C7'].forEach((n, k) => mallet(n, 0.2 + k * 0.07, 0.6, 0.55)); },
 
     step(i) { wood(900 + ((i || 0) % 6) * 60, 0, 0.7); },
     trainRun(o) {
@@ -242,7 +188,6 @@ const SFX = (() => {
       try { S[name](arg); } catch (e) {} },
     unlock() { audio(); },
     setVol(v) { vol = v; if (master) master.gain.value = Math.pow(vol, 1.6) * 0.9; },
-    setDice(k) { if (DICE[k]) diceStyle = k; },
     stopRun() { if (runBus) { try { runBus.disconnect(); } catch (e) {} runBus = null; } },
   };
 })();

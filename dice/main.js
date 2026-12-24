@@ -5,7 +5,6 @@
   const SPEED = { normal: 1.15, fast: 0.45 }, SPEED_NAME = { normal: '보통', fast: '빠르게' };
   const FLOW = { tap: '눌러서', auto: '저절로', skip: '건너뛰기' };
   const SOUND = { off: ['끄기', 0], low: ['작게', 0.35], mid: ['보통', 0.7], high: ['크게', 1] };
-  const DICE_SND = { classic: '나무 톡톡', marimba: '마림바', felt: '푹신 툭툭', rolly: '데굴데굴' };
   const MUSIC = { off: ['끄기', 0], low: ['작게', 0.25], mid: ['보통', 0.45], high: ['크게', 0.7] };
   const PAPER = [255, 252, 241];
   const FS_ICON = '<svg class="ic2" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -45,7 +44,6 @@
     UI.speed = SPEED[s] ? s : 'normal'; UI.flow = FLOW[w] ? w : s === 'easy' || s === 'fast' ? 'auto' : 'tap';
     if (!FLOW[w] && UI.flow === 'auto') { store.set('ttm-flow', 'auto'); store.set('ttm-speed', UI.speed); } }
   UI.sound = SOUND[store.get('ttm-sound')] ? store.get('ttm-sound') : 'mid';
-  UI.diceSnd = DICE_SND[store.get('ttm-dice')] ? store.get('ttm-dice') : 'classic'; SFX.setDice(UI.diceSnd);
   SFX.setVol(SOUND[UI.sound][1]);
   UI.music = MUSIC[store.get('ttm-music')] ? store.get('ttm-music') : 'mid';
   BGM.setVol(MUSIC[UI.music][1]);
@@ -741,6 +739,12 @@
       return;
     }
     if (UI.g || UI.opening) askOut();
+  }
+  function askReset() {
+    ov.innerHTML = `<div class="panel menu rmenu" role="dialog" aria-label="게임 초기화"><div class="pbody"><h2>게임을 초기화할까요?</h2><p class="d">설정과 이어 하던 게임이 지워지고,<br>처음 켰을 때처럼 튜토리얼부터 시작해요.</p></div>` +
+      `<div class="pfoot"><div class="row2"><button type="button" class="b" id="rOk">초기화하기</button><button type="button" class="b yes" id="rNo">돌아가기</button></div></div></div>`;
+    $('#rNo').onclick = () => showMenu();
+    $('#rOk').onclick = () => { UI.g = null; UI.wiped = true; try { Object.keys(localStorage).forEach(k => { if (/^ttm-/.test(k)) localStorage.removeItem(k); }); } catch (e) {} location.reload(); };
   }
   function askOut() {
     const sv = UI.g && readSave();
@@ -1840,19 +1844,41 @@
       u = cvs.toDataURL('image/png'); STILL.set(key, u); return u;
     }
 
-    return { roll, drawThumb, rollMini, stop, last, still };
+    async function test(host) {
+      const box = document.createElement('div'); box.id = 'dice3d'; box.style.opacity = '.01'; host.appendChild(box);
+      const med = a => a.sort((p, q) => p - q)[a.length >> 1];
+      const run = (n, draw) => new Promise(res => { const g = []; let prev = 0, k = 0; const f = now => { if (document.hidden || !box.isConnected) return res(0); if (prev) g.push(now - prev); prev = now; if (draw) draw(k); if (++k > n) res(med(g)); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      try {
+        const base = await run(20); if (!base) return null;
+        const sim = simRoll([3, 5], {}), W = host.clientWidth || 640, H = host.clientHeight || 360, P = makeProj(W, H), dpr = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1));
+        const sp = sim.tracks.map(tr => { const h = Math.ceil(Math.max(...tr.map(s => P.proj(s.x, s.y, s.z)[3])) * 2.4) + 6, e = document.createElement('canvas'); e.className = 'd3s'; e.width = e.height = Math.round(h * 2 * dpr); e.style.width = e.style.height = h * 2 + 'px'; box.appendChild(e); return { tr, h, e, c: e.getContext('2d') }; });
+        const ms = await run(45, k => sp.forEach(({ tr, h, e, c }, i) => { const st = tr[Math.min(tr.length - 1, Math.floor(k * (tr.length - 1) / 45))], [x, y] = P.proj(st.x, st.y, st.z), ox = x - h, oy = y - h;
+          e.style.transform = `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)`; c.setTransform(dpr, 0, 0, dpr, -ox * dpr, -oy * dpr); c.clearRect(ox, oy, h * 2, h * 2); drawDieShadow(c, P, st, 1); drawDie3D(c, P, st, 1, i); }));
+        return ms ? !(ms > 34 && ms > base * 1.3) : null;
+      } finally { box.remove(); }
+    }
+
+    return { roll, drawThumb, rollMini, stop, last, still, test };
   })();
   ICONS['🎲'] = DICE3D.still(5, 4, true); document.querySelectorAll('img.e').forEach(im => { if (im.alt === '🎲') im.src = ICONS['🎲']; });
 
-  const DICE_LOOK = { auto: '알아서', d3: '3D', d2: '그림' };
-  UI.diceLook = DICE_LOOK[store.get('ttm-dicelook')] ? store.get('ttm-dicelook') : 'auto';
-  const use3D = () => UI.diceLook === 'd3' || (UI.diceLook === 'auto' && store.get('ttm-d3slow') !== '1');
+  const D3 = 'ttm-d3', use3D = () => store.get(D3) !== '0';
   let d3slowN = 0;
   const d3check = () => {
     const f = DICE3D.last.fps; DICE3D.last.fps = 0;
-    if (UI.diceLook !== 'auto' || !f || document.hidden) return;
-    if (f < 30) { if (++d3slowN >= 2) store.set('ttm-d3slow', '1'); } else d3slowN = Math.max(0, d3slowN - 1);
+    if (store.get(D3) || !f || document.hidden) return;
+    if (f >= 30) store.set(D3, '1'); else if (++d3slowN >= 2) store.set(D3, '0');
   };
+  async function d3first() {
+    let slow = 0;
+    while (!store.get(D3)) {
+      await new Promise(r => setTimeout(r, slow ? 700 : 1200));
+      if (UI.g || UI.opening) return;
+      const ok = document.hidden || store.get(D3) ? null : await DICE3D.test(app);
+      if (ok == null || UI.g || UI.opening) continue;
+      if (ok) store.set(D3, '1'); else if (++slow >= 2) store.set(D3, '0');
+    }
+  }
   function waitList(root) {
     return new Promise(res => {
       root.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => {
@@ -1869,7 +1895,7 @@
   const DECK = (() => { const K = 'ttm-deck'; let m = {}, r = {}, n = 0, dirty = 0;
     try { const v = JSON.parse(store.get(K) || 'null'); if (v && v.m && Object.keys(v.m).length < 40000) { m = v.m; r = v.r || {}; n = v.n || 0; } } catch (e) {}
     const h = t => { let x = 2166136261; for (let i = 0; i < t.length; i++) x = Math.imul(x ^ t.charCodeAt(i), 16777619); return (x >>> 0).toString(36); };
-    const save = () => { if (!dirty) return; dirty = 0; store.set(K, JSON.stringify({ m, r, n })); };
+    const save = () => { if (!dirty || UI.wiped) return; dirty = 0; store.set(K, JSON.stringify({ m, r, n })); };
     addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
     return { save, pick(arr) { if (!arr || !arr.length) return '';
       const ks = arr.map(h), pk = h(ks.join('.')); let c = arr.filter((a, i) => (m[ks[i]] || 0) <= (r[pk] || 0));
@@ -3255,7 +3281,7 @@
         }
         await oNext();
         festOff();
-        if (wantRules) { store.set('ttm-again', '0'); const seen = seenHints(); seen.add(OPEN_SEEN); try { localStorage.setItem('ttm-seen', JSON.stringify([...seen])); localStorage.setItem(OPEN_DAY, openToday()); } catch (e) {} }
+        if (wantRules) { const seen = seenHints(); seen.add(OPEN_SEEN); try { localStorage.setItem('ttm-seen', JSON.stringify([...seen])); localStorage.setItem(OPEN_DAY, openToday()); } catch (e) {} }
       }
     } else {
       document.body.classList.add('o-nocell', 'o-nologo');
@@ -3361,7 +3387,7 @@
     buildBoard(); setupSpectators({ P: keys.map(k => ({ key: k })) }); renderCells(demo);
     $('#hud').hidden = true; $('#zoom').hidden = true;
     let order;
-    const mode = multi || store.get('ttm-again') === '1' ? 'full' : redo ? 'redo' : next && prev.length ? 'next' : !seenHints().has(OPEN_SEEN) ? 'full' : openFullDue() ? 'ask' : 'short';
+    const mode = multi ? 'full' : redo ? 'redo' : next && prev.length ? 'next' : !seenHints().has(OPEN_SEEN) ? 'full' : openFullDue() ? 'ask' : 'short';
     try { order = await openingRun(keys, hk, multi, fest, demo, tok, mode, prev); }
     catch (e) { if (!(e instanceof Abort)) { console.error(e); showError(e); } return; }
     if (UI.openTok !== tok) return;
@@ -3555,7 +3581,6 @@
   addEventListener('resize', () => requestAnimationFrame(fitDeco));
 
   // ---- 설정 ----
-  const AGAIN = { 0: '처음에만', 1: '다음 판에 한 번 더' };
   const CREDIT = '<p class="credit"><b>기획·감수: 햇살이 아빠</b> · © 2026 · CC BY-NC-ND 4.0<span class="cbr"></span>코드·글: Claude · 그림: ChatGPT · Gemini</p>';
   const LICENSE = '<div class="lic"><p><b>만든 사람</b>기획·감수: 햇살이 아빠 (게임 구상, 규칙, 캐릭터와 관계, 대사 원칙, 그림 고르기, 확인과 고칠 점 지시)<br>코드와 글(대사·안내문): Claude (Anthropic)<br>그림: ChatGPT (OpenAI) · Gemini (Google) · Claude가 옮기고 다듬음</p><p><b>저작권과 이용 허락</b>© 2026 햇살이 아빠. 크리에이티브 커먼즈 저작자표시-비영리-변경금지 4.0 국제 라이선스(CC BY-NC-ND 4.0)를 따라요. 만든 사람을 밝히고, 돈을 받지 않고, 고치지 않은 그대로라면 누구나 자유롭게 복사하고 나눌 수 있어요. creativecommons.org/licenses/by-nc-nd/4.0/deed.ko</p><p><b>글꼴</b>주아(Jua) © 2018 The BM JUA Project Authors · 고운돋움(Gowun Dodum) © 2021 The Gowun Dodum Project Authors. 글꼴은 SIL Open Font License 1.1을 따르고, 라이선스 전문은 OFL.txt에 있어요.</p></div>';
   // ---- 게임 방법 ----
@@ -3643,8 +3668,7 @@
     const row = (n, c) => `<div class="rw"><span>${n}</span>${c}</div>`, grp = (t, ...r) => `<section class="grp"><h3>${t}</h3><div>${r.join('')}</div></section>`;
     ov.innerHTML = `<div class="panel menu setp" role="dialog" aria-label="설정"><div class="stop"><h2>설정</h2>${inGame ? '<span class="sp">게임은 잠깐 멈췄어요</span>' : ''}<i></i>${atTitle ? '' : '<button type="button" class="b" id="mHelp">❓ 게임 방법</button>'}<button type="button" class="b yes" id="mClose">닫기</button></div>` +
       grp('소리', row('음악', vol('segMusic', MUSIC, UI.music, '🎵', '음악')), row('효과음', vol('segSound', SOUND, UI.sound, '🔔', '효과음'))) +
-      grp('주사위', row('모양', pill('segLook', DICE_LOOK, UI.diceLook)), UI.diceLook === 'auto' && store.get('ttm-d3slow') === '1' ? '<p class="d">이 기기에서는 3D 주사위가 느려서 그림 주사위로 굴려요.</p>' : '', row('소리', pill('segDice', DICE_SND, UI.diceSnd))) +
-      grp('진행', row('친구 차례', pill('segFlow', FLOW, UI.flow)), row('빠르기', pill('segSpeed', SPEED_NAME, UI.speed)), row('시작 설명', pill('segAgain', AGAIN, store.get('ttm-again') === '1' ? '1' : '0'))) + '</div>';
+      grp('진행', row('친구 차례', pill('segFlow', FLOW, UI.flow)), row('빠르기', pill('segSpeed', SPEED_NAME, UI.speed))) + '<button type="button" class="b rst" id="mReset">게임 초기화</button></div>';
     ov.hidden = false;
     const bind = (id, fn) => {
       const el = $('#' + id), bs = [...el.querySelectorAll('[data-v]')]; let cur = (bs.find(b => b.classList.contains('on')) || bs[0]).dataset.v;
@@ -3661,12 +3685,9 @@
       if (!UI.g || MUSIC[v][1] <= 0) BGM.stop(); else if (!was || !BGM.current()) startMusic();
     });
     bind('segSound', v => { UI.sound = v; store.set('ttm-sound', v); SFX.setVol(SOUND[v][1]); $('#segSound em').textContent = SOUND[v][0]; SFX.unlock(); SFX.play('good'); });
-    bind('segLook', v => { UI.diceLook = v; store.set('ttm-dicelook', v); if (v === 'd3') { try { localStorage.removeItem('ttm-d3slow'); } catch (e) {} d3slowN = 0; } });
-    { const again = b => { SFX.setDice(b); SFX.unlock(); SFX.play('dicePreview'); };
-      bind('segDice', v => { UI.diceSnd = v; store.set('ttm-dice', v); }); $('#segDice').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) again(b.dataset.v); }); }
     bind('segFlow', v => { UI.flow = v; store.set('ttm-flow', v); });
     bind('segSpeed', v => { UI.speed = v; store.set('ttm-speed', v); });
-    bind('segAgain', v => store.set('ttm-again', v));
+    $('#mReset').onclick = askReset;
     if (!atTitle) $('#mHelp').onclick = () => showHelp();
     $('#mClose').onclick = ovBack;
   }
@@ -3783,5 +3804,6 @@
 
   applyOrientation();
   showTitle();
+  d3first();
 })();
 
