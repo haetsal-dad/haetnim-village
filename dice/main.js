@@ -169,7 +169,7 @@
   });
   tlog.addEventListener('pointermove', e => {
     if (!tdrag || e.pointerId !== tdrag.id) return;
-    const ly = toLocal(e.clientX - tdrag.x, e.clientY - tdrag.y)[1], row = (TL.rowH || 40) * (UI.k || 1) * (UI.kc || 1);
+    const ly = toLocal(e.clientX - tdrag.x, e.clientY - tdrag.y)[1], row = (TL.rowH || 40) * (UI.k || 1) * (TL.z || 1);
     tlMove(tdrag.off + Math.round(ly / row));
   });
   const tlUp = e => { if (!tdrag || e.pointerId !== tdrag.id) return; const m = tdrag.mouse; tdrag = null;
@@ -183,15 +183,16 @@
     const list = TL.list, short = document.body.classList.contains('short'), hov = tlog.classList.contains('hov');
     if (!list.length) { tlog.innerHTML = ''; return; }
     TL.off = Math.max(0, Math.min(list.length - 1, TL.off));
-    const end = list.length - TL.off, N = short ? 4 : 6, start = Math.max(0, end - N);
+    const end = list.length - TL.off, N = 6, start = Math.max(0, end - N);
     const row = h => h.ev ? `<div class="ev${h.shown ? '' : ' new'}">${esc(h.ev)}</div>` : `<div class="say tl${h.b ? ' bb' : ''}${h.shown ? '' : ' new'}"><span class="cf" style="--s:${h.s || '#c9bf9f'}">${h.f}</span><span class="sq">${esc(h.t)}</span></div>`;
     tlog.innerHTML = `<div class="more"></div><div class="tls">` + list.slice(start, end).map(row).join('') + `</div>`;
     list.slice(start, end).forEach(h => { h.shown = true; });
     tlFit();
     const sc = tlog.querySelector('.tls'), mo = tlog.querySelector('.more'); let first = start;
     const lines = () => [...sc.children].reduce((n, r) => { const q = r.querySelector('.sq'); return n + (!q ? 0.5 : q.offsetHeight > (parseFloat(getComputedStyle(q).lineHeight) || 20) * 1.6 ? 2 : 1); }, 0);
-    const cap = (TL.room || 9999) - (hov ? 60 : 0);
-    while (sc.children.length > 1 && (lines() > (short ? 3 : 5) || sc.offsetHeight > cap)) { sc.removeChild(sc.firstChild); first++; }
+    mo.hidden = !hov && !start; mo.textContent = '▴';
+    const cap = (TL.room || 9999) - (hov ? 28 : 0), used = () => sc.offsetHeight + (mo.hidden && start === first ? 0 : (mo.hidden = false, mo.offsetHeight + 7)), most = short && (UI.k || 1) < 1.4 ? 3 : 5;
+    while (sc.children.length > 1 && (lines() > most || used() > cap || localBox(sc.getBoundingClientRect()).b > app.clientHeight - 3)) { sc.removeChild(sc.firstChild); first++; }
     { const s1 = sc.querySelector('.say') || sc.lastChild; if (s1) TL.rowH = s1.offsetHeight + 6; }
     if (!TL.off) TL.shown = sc.children.length;
     const up = first, dn = TL.off;
@@ -199,7 +200,16 @@
     mo.hidden = !hov && !up; mo.classList.toggle('dim', !up && !dn);
     if (hov) { const h = tlog.scrollHeight; TL.hmax = Math.max(TL.hmax || 0, sc.offsetHeight); sc.style.minHeight = TL.hmax + 'px'; void h; }
   }
+  function tlRoom() {
+    const k = UI.k || 1, A = app.getBoundingClientRect(), W = app.clientWidth, H = app.clientHeight, short = document.body.classList.contains('short');
+    const top = Math.max(localBox($('#hud').getBoundingClientRect()).b + 22 * k, H * (short ? 0.56 : 0.58)), room = Math.max(60, H - top - 8 * k) / k;
+    const z = clamp(Math.min(1.5 / k, k < 1.4 ? 1 : room / 230), 15 / (17 * k), 1), was = TL.room || 0, wz = TL.z || 0;
+    TL.z = z; TL.room = room / z; tlog.style.setProperty('--tz', z.toFixed(3)); void A;
+    TL.top = top / k / z; tlog.style.top = TL.top + 'px'; tlog.style.maxWidth = W * (short ? 0.36 : 0.3) / k / z + 'px';
+    return Math.abs(TL.room - was) > 1 || Math.abs(z - wz) > 0.004;
+  }
   function tlTick(force) {
+    if (tlRoom()) force = true;
     const g = UI.g, now = performance.now();
     if (TL.g !== g) { TL.g = g; TL.cur = -1; force = true;
       TL.hist = g && UI.openLog ? UI.openLog.map(e => { const p = g.P.findIndex(x => x.key === e.k); return { f: CHARS[e.k].face, s: p < 0 ? '' : SEAT[p], t: e.t, b: p < 0 ? 1 : 0, shown: true }; }) : []; if (g) UI.openLog = null; }
@@ -226,11 +236,7 @@
     const cv = !cardEl.hidden && cardEl.offsetHeight, ch = cv ? cardEl.getBoundingClientRect().height + 10 : 0;
     const side = cv && cardEl.getBoundingClientRect().height + dh + 20 > A.height;
     cardEl.style.bottom = (side ? 12 : dh + 12) / z + 'px'; cardEl.style.setProperty('--cr', (side ? dockEl.getBoundingClientRect().width + 26 : 14 * z) / z + 'px');
-    void ch; const hb = $('#hud').getBoundingClientRect().bottom - A.top;
-    const top = Math.max(hb + 22 * (UI.k || 1), A.height * (document.body.classList.contains('short') ? 0.56 : 0.58));
-    if (Math.abs(top / z - (TL.top || 0)) > 0.5) { TL.top = top / z; tlog.style.top = TL.top + 'px'; }
-    TL.room = Math.max(60, A.height - top - 8 * (UI.k || 1)) / z;
-    tlog.style.maxWidth = A.width * (document.body.classList.contains('short') ? 0.36 : 0.3) / z + 'px';
+    void ch;
   }
   setInterval(() => tlTick(false), 300);
   function tlFit() {
@@ -3015,6 +3021,11 @@
     oLay(b, el, dn, pd); return b;
   }
   function oLay(b, el, dn, pd) {
+    const pops = [...world.querySelectorAll('#ostage .ofig')].flatMap(e => e.getAnimations()).filter(a => a.animationName === 'oPop').map(a => [a, a.currentTime || 0]);
+    pops.forEach(([a]) => { a.currentTime = a.effect.getComputedTiming().endTime - 0.1; });
+    try { oLay0(b, el, dn, pd); } finally { pops.forEach(([a, t]) => { a.currentTime = t; }); }
+  }
+  function oLay0(b, el, dn, pd) {
     if (!(el.matches('#ostage .ofig') && !(UI.openCam && UI.openCam.fill))) { oFit(b, el, !!dn); return; }
     b.classList.remove('dn'); b.style.top = ''; b.dataset.oy = 0; ['--oy', '--bx', '--tx'].forEach(v => b.style.removeProperty(v));
     if (pd && oRow(el) === 1) { const v = b.offsetHeight + 6 / (UI.k || 1); b.dataset.oy = v; b.style.setProperty('--oy', v.toFixed(1) + 'px'); }
@@ -3253,7 +3264,7 @@
         if (mode === 'next') {
           const ins = keys.filter(k => !hk.includes(k));
           ins.forEach(k => figs[k].classList.add('owait'));
-          await ow(500);
+          await ow(500); oBub(figs[me], oLine(me, 'callAgain')); await ow(1900); oClear();
           for (const k of ins) { figs[k].classList.remove('owait'); fxClass(figs[k], 'opop', 600); SFX.play('step'); oBub(figs[k], oLine(k, 'join'), false, true); await ow(520); }
           const back = (UI.spec || []).filter(s => prev.includes(s.key));
           if (back.length) { await ow(300); const s0 = back[Math.floor(Math.random() * back.length)]; oBub(s0.el, oLine(s0.key, 'rest'), true); specSaid.add(s0.key); }

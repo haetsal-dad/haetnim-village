@@ -485,7 +485,7 @@ body.opening #tlog{visibility:hidden}
 #tlBtn.new .dot{display:inline}
 #tlBtn:active svg{transform:translateY(1px)}
 body.opening #tlBtn{visibility:hidden}
-#tlog{top:auto!important;bottom:calc(14px + 52px + 10px + env(safe-area-inset-bottom,0px));max-width:min(420px,46%)!important}
+#tlog{zoom:var(--tz,1);top:auto!important;left:calc(10px/var(--tz,1));bottom:calc((14px + 52px + 10px + env(safe-area-inset-bottom,0px))/var(--tz,1));max-width:min(calc(420px/var(--tz,1)),46%)!important}
 #tlog.open{max-height:58%!important;overflow-y:auto!important;z-index:21}
 .die.img.s3{width:92px;height:92px;margin:-6px}
 #askpop .btns.pick .die.img.s3{width:58px;height:58px;padding:0;margin:-5px}

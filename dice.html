@@ -807,7 +807,8 @@ body.short #cpop .tt { font-size: 22px; } body.short #cpop .tx { font-size: 16px
 @keyframes cdl { 0% { opacity: 0; transform: translate(-50%, -8px) scale(.6); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.1); } 25% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, 10px); } }
 @media (prefers-reduced-motion: reduce) { .chip .cdl { animation: none; opacity: 1; } }
 
-#card, #dock, #tlog { zoom: var(--kc, 1); }
+#card, #dock { zoom: var(--kc, 1); }
+#tlog { zoom: var(--tz, 1); }
 #card { left: auto !important; right: var(--cr, 14px) !important; width: min(420px, calc(46 * var(--vw))) !important; max-height: calc(60 * var(--vh)); animation: none; }
 #card .ch, #card .lines, #card .says, #card .hold, #card .none, #card .held { display: none !important; }
 #card:not(:has(.q)):not(:has(.list)) { display: none !important; }
