@@ -3242,8 +3242,12 @@
         }
       }
       {
-        const fk = wantRules ? props[1] : recallSp ? recallSp[1] : answer.filter(k => k !== riser)[0] || caller;
-        festOn(); oSay(figs[fk], wantRules || recall ? L.fest : oLine(fk, 'festAgain')); await ow(700);
+        const fa = recallSp ? asker : caller, fk = recallSp ? recallSp[1] : wantRules ? props[2] || caller : answer[0] || caller;
+        oClear();
+        if (wantRules) { oBub(figs[props[0]], L.festMake); await ow(1500); oBub(figs[props[1]], L.festName); await ow(300); await oNext(); oClear(); }
+        else if (recallSp) { oBub(figs[recallSp[0]], L.festRem); await ow(1700); oClear(); }
+        const fq = oBub(figs[fa], wantRules || recallSp ? L.festWhere : L.festAgain); await ow(1500);
+        oBub(figs[fk], L.festPick); festOn(); await ow(1100); if (fq) fq.remove();
         for (const k of keys.filter(x => x !== fk)) { await oBubTurn(figs[k], oLine(k, 'wow')); await ow(380); }
         if (mode === 'full' && UI.spec && UI.spec.length) {
           const say = UI.spec.filter(s => !specSaid.has(s.key));
