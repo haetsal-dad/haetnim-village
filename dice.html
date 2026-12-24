@@ -1031,18 +1031,16 @@ body.short .cs-p { font-size: 34px; } body.short .cs-card { width: 64px; height:
 #overlay:has(.tmain) { background: none; padding: 0; place-items: stretch; }
 .panel.tmain { background: none; border: 0; box-shadow: none; border-radius: 0; width: 100%; height: 100%; max-width: none; max-height: none;
   padding: 16px 20px 8px; display: flex; flex-direction: column; align-items: center; overflow: hidden; }
-.tmain h1 { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; margin: 0; padding-top: 26px; box-sizing: border-box; line-height: 1; animation: tLogo .9s cubic-bezier(.3,1.5,.5,1) both, tBob 4s ease-in-out 1s infinite; }
+.tmain h1 { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; margin: 0; padding-top: 26px; box-sizing: border-box; line-height: 1; animation: tBob 4s ease-in-out infinite; }
 .tmain h1 .lgw { position: relative; flex: 0 1 160px; min-height: 0; aspect-ratio: 324 / 172; margin: auto 0; display: block; }
 .tmain h1 .lg { display: block; width: 100%; height: 100%; overflow: visible; }
-@keyframes tLogo { from { transform: translateY(-40%) scale(.7); opacity: 0; } }
 @keyframes tBob { 50% { transform: translateY(-3px); } }
 body:has(.tmain) .deco .mat, body:has(.tmain) .deco img.cl, body:has(.tmain) .center .sun, body:has(.tmain) .deco img.logohide { visibility: hidden; }
 body:not(.ttl) img.ttlhide { visibility: visible; } body.ttl img.ttlhide { visibility: hidden; }
-.tmain .tplay, .tmain .tresume { width: 460px; max-width: 100%; animation: tUp .5s ease-out 1.3s both; }
+.tmain .tplay, .tmain .tresume { width: 460px; max-width: 100%; }
 .tmain .tplay { margin-top: 12px !important; gap: 10px !important; }
 .tmain .tplay .go { min-height: 50px !important; font-size: 22px !important; }
-@keyframes tUp { from { transform: translateY(40%); opacity: 0; } }
-.tmain .credit { margin: 6px 0 0; align-self: flex-end; font-size: 10px; line-height: 1.35; background: rgba(255,252,241,.8); border-radius: 8px; padding: 1px 7px; animation: tUp .5s ease-out 1.5s both; }
+.tmain .credit { margin: 6px 0 0; align-self: flex-end; font-size: 10px; line-height: 1.35; background: rgba(255,252,241,.8); border-radius: 8px; padding: 1px 7px; }
 body.short .tmain .tplay, body.short .tmain .tresume { width: 420px; } body.short .tmain .tplay .go { min-height: 42px !important; font-size: 19px !important; }
 .tmain .tresume { margin: 10px 0 0 !important; min-height: 46px !important; font-size: 21px !important; display: flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
 .tmain .tresume small { display: inline; font-size: 14px !important; margin: 0 !important; }
